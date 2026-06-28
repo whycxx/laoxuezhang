@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>老学长炒饭</title>
+<!-- Supabase JS SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.5/dist/umd/supabase.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root {
+  --primary: #00BCD4;
+  --primary-dark: #0097A7;
+  --primary-light: #E0F7FA;
+  --accent: #FF9800;
+  --accent2: #FFC107;
+  --bg: #F8FAFC;
+  --white: #FFFFFF;
+  --text: #1E293B;
+  --text2: #64748B;
+  --border: #E2E8F0;
+  --danger: #EF4444;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --tab-h: 56px;
+  --header-h: 56px;
+  --font: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html, body { height: 100%; font-family: var(--font); background: #E8F7FA; color: var(--text); overflow: hidden; }
+#app { height: 100vh; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; position: relative; background: var(--bg); box-shadow: 0 0 40px rgba(0,0,0,.12); }
+.header { height: var(--header-h); background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; position: relative; flex-shrink: 0; }
+.header-title { font-size: 17px; font-weight: 600; letter-spacing: 1px; }
+.header-right { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 13px; opacity: .85; cursor: pointer; }
+.header-badge { background: white; color: var(--primary); border-radius: 10px; padding: 1px 7px; font-size: 12px; font-weight: 600; margin-left: 4px; }
+.header-status { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 11px; opacity: .85; }
+.header-status .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.dot-ok { background: #B9F6CA; }
+.dot-loading { background: #FFECB3; animation: blink 1s step-end infinite; }
+.dot-err { background: #FFCDD2; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+.pages { flex: 1; overflow: hidden; position: relative; }
+.page { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; display: none; -webkit-overflow-scrolling: touch; }
+.page.active { display: block; }
+.tabs { height: calc(var(--tab-h) + var(--safe-bottom)); padding-bottom: var(--safe-bottom); background: var(--white); border-top: 0.5px solid var(--border); display: flex; flex-shrink: 0; }
+.tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; gap: 3px; padding-top: 6px; }
+.tab-icon { font-size: 22px; line-height: 1; position: relative; }
+.tab-dot { position: absolute; top: -2px; right: -4px; background: var(--primary); color: white; border-radius: 10px; font-size: 10px; padding: 0px 4px; min-width: 16px; text-align: center; line-height: 16px; height: 16px; }
+.tab-label { font-size: 11px; color: var(--text2); }
+.tab-item.active .tab-label { color: var(--primary); font-weight: 500; }
+.hero { background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); color: white; padding: 20px 16px 24px; }
+.hero-brand { font-size: 22px; font-weight: 700; letter-spacing: 2px; margin-bottom: 4px; }
+.hero-sub { font-size: 13px; opacity: .8; }
+.hero-notice { margin-top: 12px; background: rgba(255,255,255,.18); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 12px; }
+.cat-scroll { background: var(--white); border-bottom: 0.5px solid var(--border); overflow-x: auto; white-space: nowrap; padding: 0 12px; scrollbar-width: none; }
+.cat-scroll::-webkit-scrollbar { display: none; }
+.cat-item { display: inline-block; padding: 10px 14px; font-size: 14px; color: var(--text2); cursor: pointer; border-bottom: 2.5px solid transparent; }
+.cat-item.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 500; }
+.section-title { padding: 12px 16px 6px; font-size: 13px; font-weight: 600; color: var(--text2); }
+.dish-card { background: var(--white); margin: 0 0 1px; padding: 14px 16px; display: flex; gap: 12px; }
+.dish-card:active { background: #fafafa; }
+.dish-emoji { width: 72px; height: 72px; border-radius: var(--radius-sm); background: var(--bg); font-size: 36px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.dish-body { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 72px; }
+.dish-name-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dish-name { font-size: 15px; font-weight: 500; }
+.tag { font-size: 10px; padding: 1px 5px; border-radius: 4px; font-weight: 500; }
+.tag-hot { background: #FEF3C7; color: #D97706; }
+.tag-new { background: #E8F5E9; color: #2E7D32; }
+.tag-rec { background: #FCE4EC; color: #C62828; }
+.dish-desc { font-size: 12px; color: var(--text2); margin-top: 3px; line-height: 1.4; }
+.dish-bottom { display: flex; align-items: center; justify-content: space-between; }
+.dish-price { color: var(--primary); font-size: 16px; font-weight: 600; }
+.dish-price span { font-size: 12px; font-weight: 400; }
+.qty-ctrl { display: flex; align-items: center; gap: 8px; }
+.qbtn { width: 26px; height: 26px; border-radius: 50%; border: none; cursor: pointer; font-size: 17px; font-weight: 500; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.qbtn.minus { background: var(--white); border: 1.5px solid var(--primary); color: var(--primary); }
+.qbtn.plus { background: var(--primary); color: white; }
+.qnum { font-size: 15px; font-weight: 600; min-width: 18px; text-align: center; }
+.cart-bar { position: sticky; bottom: 0; background: var(--white); border-top: 0.5px solid var(--border); padding: 10px 16px; display: flex; align-items: center; gap: 12px; z-index: 10; }
+.cart-icon-wrap { position: relative; cursor: pointer; }
+.cart-icon { width: 46px; height: 46px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 4px 12px rgba(0,188,212,.35); }
+.cart-count { position: absolute; top: -4px; right: -4px; background: var(--accent2); color: #374151; border-radius: 10px; font-size: 11px; font-weight: 700; padding: 0 5px; height: 18px; line-height: 18px; min-width: 18px; text-align: center; }
+.cart-info { flex: 1; }
+.cart-total { font-size: 18px; font-weight: 700; color: var(--primary); }
+.cart-hint { font-size: 11px; color: var(--text2); margin-top: 1px; }
+.checkout-btn { background: var(--primary); color: white; border: none; border-radius: 22px; padding: 0 24px; height: 44px; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.checkout-btn:disabled { background: #CBD5E1; }
+.drawer-mask { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 50; display: none; }
+.drawer-mask.show { display: block; }
+.drawer { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: var(--white); border-radius: 16px 16px 0 0; z-index: 51; max-height: 70vh; display: flex; flex-direction: column; }
+.drawer-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 10px auto 0; }
+.drawer-head { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 0.5px solid var(--border); }
+.drawer-head-title { font-size: 15px; font-weight: 600; }
+.drawer-clear { font-size: 13px; color: var(--text2); cursor: pointer; }
+.drawer-items { overflow-y: auto; flex: 1; }
+.drawer-item { padding: 12px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 0.5px solid var(--border); }
+.drawer-item-name { flex: 1; font-size: 14px; }
+.drawer-item-price { font-size: 14px; color: var(--text2); margin-right: 8px; }
+.drawer-footer { padding: 12px 16px 16px; border-top: 0.5px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+.table-input { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-family: var(--font); }
+.table-input:focus { outline: none; border-color: var(--primary); }
+.drawer-submit { width: 100%; padding: 13px; background: var(--primary); color: white; border: none; border-radius: var(--radius-sm); font-size: 16px; font-weight: 600; cursor: pointer; }
+.success-page { background: var(--white); border-radius: 16px 16px 0 0; position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; z-index: 52; padding: 24px 24px 32px; display: none; }
+.success-page.show { display: block; }
+.success-check { font-size: 52px; text-align: center; margin-bottom: 8px; }
+.success-title { font-size: 20px; font-weight: 700; text-align: center; margin-bottom: 4px; }
+.success-subtitle { font-size: 13px; color: var(--text2); text-align: center; margin-bottom: 20px; }
+.ticket { background: var(--primary-light); border-radius: var(--radius); padding: 20px; text-align: center; margin-bottom: 16px; position: relative; overflow: hidden; }
+.ticket::before, .ticket::after { content: ''; position: absolute; width: 20px; height: 20px; background: var(--bg); border-radius: 50%; top: 50%; }
+.ticket::before { left: -10px; transform: translateY(-50%); }
+.ticket::after { right: -10px; transform: translateY(-50%); }
+.ticket-label { font-size: 13px; color: var(--text2); margin-bottom: 4px; }
+.ticket-num { font-size: 52px; font-weight: 700; color: var(--primary); letter-spacing: 3px; }
+.ticket-name { font-size: 14px; color: var(--text); margin-top: 6px; }
+.success-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.suc-btn { padding: 13px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: none; }
+.suc-btn.outline { background: var(--white); border: 1.5px solid var(--primary); color: var(--primary); }
+.suc-btn.solid { background: var(--primary); color: white; }
+.queue-page-inner { padding: 0 0 16px; }
+.calling-card { background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); color: white; margin: 12px; border-radius: var(--radius); padding: 20px; text-align: center; }
+.calling-label { font-size: 13px; opacity: .8; margin-bottom: 6px; }
+.calling-blink { font-size: 60px; font-weight: 700; letter-spacing: 4px; animation: blink2 1.2s step-end infinite; }
+@keyframes blink2 { 0%,100%{opacity:1} 50%{opacity:.4} }
+.calling-blink.no-order { animation: none; opacity: .5; }
+.calling-name { font-size: 15px; margin-top: 6px; opacity: .9; }
+.stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 12px 12px; }
+.stat-box { background: var(--white); border-radius: var(--radius-sm); padding: 14px; text-align: center; }
+.stat-lbl { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+.stat-val { font-size: 28px; font-weight: 700; }
+.section-card { background: var(--white); margin: 0 12px 12px; border-radius: var(--radius); overflow: hidden; }
+.section-head { padding: 12px 14px; font-size: 13px; font-weight: 600; color: var(--text2); border-bottom: 0.5px solid var(--border); background: #F8FAFC; }
+.order-item { padding: 12px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 0.5px solid var(--border); }
+.order-item:last-child { border-bottom: none; }
+.order-num-badge { font-size: 17px; font-weight: 700; color: var(--primary); min-width: 50px; }
+.order-detail { flex: 1; }
+.order-table { font-size: 13px; font-weight: 500; }
+.order-dishes { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.status-pill { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
+.s-waiting { background: #FEF3C7; color: #D97706; }
+.s-preparing { background: #E0F7FA; color: #0891B2; }
+.s-ready { background: #E8F5E9; color: #2E7D32; }
+.s-done { background: #F1F5F9; color: #94A3B8; }
+.lookup-section { background: var(--white); margin: 0 12px 12px; border-radius: var(--radius); padding: 14px; }
+.lookup-section h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+.lookup-row { display: flex; gap: 8px; }
+.lookup-input { flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-family: var(--font); }
+.lookup-input:focus { outline: none; border-color: var(--primary); }
+.lookup-go { padding: 9px 16px; background: var(--primary); color: white; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; }
+.result-card { margin-top: 10px; background: var(--bg); border-radius: var(--radius-sm); padding: 12px 14px; }
+.result-num { font-size: 22px; font-weight: 700; color: var(--primary); }
+.result-info { font-size: 13px; color: var(--text); margin-top: 4px; line-height: 1.7; }
+.refresh-hint { text-align: center; font-size: 11px; color: #CBD5E1; padding: 8px 0 4px; }
+.admin-inner { padding: 12px; }
+.admin-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+.admin-title { font-size: 16px; font-weight: 600; }
+.admin-stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.ast { background: var(--white); border-radius: var(--radius-sm); padding: 10px; text-align: center; }
+.ast-lbl { font-size: 10px; color: var(--text2); }
+.ast-val { font-size: 22px; font-weight: 700; margin-top: 2px; }
+.filter-scroll { overflow-x: auto; white-space: nowrap; margin-bottom: 10px; scrollbar-width: none; }
+.filter-scroll::-webkit-scrollbar { display: none; }
+.fpill { display: inline-block; padding: 5px 14px; background: var(--white); border: 1px solid var(--border); border-radius: 20px; font-size: 13px; cursor: pointer; margin-right: 6px; }
+.fpill.active { background: var(--primary); color: white; border-color: var(--primary); }
+.adm-card { background: var(--white); border-radius: var(--radius-sm); margin-bottom: 8px; overflow: hidden; }
+.adm-card-head { padding: 10px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 0.5px solid var(--border); flex-wrap: wrap; }
+.adm-order-num { font-size: 16px; font-weight: 700; color: var(--primary); }
+.adm-table { font-size: 13px; font-weight: 500; flex: 1; }
+.adm-time { font-size: 12px; color: var(--text2); }
+.adm-card-body { padding: 8px 14px; }
+.adm-dishes { font-size: 13px; color: var(--text2); line-height: 1.7; }
+.adm-total { font-size: 14px; font-weight: 600; color: var(--primary); margin-top: 2px; }
+.adm-actions { padding: 8px 14px 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.adm-btn { padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; }
+.adm-btn-prepare { background: #E0F7FA; color: #0891B2; }
+.adm-btn-ready { background: #E8F5E9; color: #2E7D32; }
+.adm-btn-done { background: #F1F5F9; color: #94A3B8; }
+.admin-actions-top { display: flex; gap: 8px; }
+.adm-top-btn { padding: 6px 14px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; }
+.adm-call-btn { background: var(--primary); color: white; border: none; font-weight: 500; }
+.adm-sim-btn { background: var(--white); border: 1px solid var(--border); color: var(--text); }
+.adm-reset-btn { background: var(--white); border: 1px solid #FCA5A5; color: var(--primary); }
+.empty-state { text-align: center; padding: 32px; color: var(--text2); font-size: 14px; }
+#toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-20px); background: rgba(0,0,0,.75); color: white; padding: 9px 18px; border-radius: 20px; font-size: 13px; opacity: 0; z-index: 200; transition: all .3s; pointer-events: none; white-space: nowrap; }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.page::-webkit-scrollbar { display: none; }
+.setup-mask { position: fixed; inset: 0; background: var(--bg); z-index: 999; display: none; align-items: center; justify-content: center; padding: 24px; overflow-y:auto; }
+.setup-mask.show { display: flex; }
+.setup-card { background: white; border-radius: 16px; padding: 24px; max-width: 420px; width: 100%; }
+.setup-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.setup-sub { font-size: 13px; color: var(--text2); margin-bottom: 16px; line-height: 1.6; }
+.setup-input { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: var(--font); margin-bottom: 10px; }
+.setup-input:focus { outline: none; border-color: var(--primary); }
+.setup-label { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; display:block; }
+.setup-btn { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.setup-help { font-size: 12px; color: var(--text2); margin-top: 14px; line-height: 1.7; }
+.setup-help a { color: var(--primary); }
+.setup-help ol { padding-left: 18px; }
+.setup-help li { margin-bottom: 6px; }
+.setup-help code { background: var(--bg); padding: 1px 5px; border-radius: 3px; font-size: 11px; }
+.sql-block { background: #1E293B; color: #E2E8F0; padding: 10px; border-radius: 6px; font-size: 11px; margin-top: 8px; overflow-x: auto; white-space: pre; font-family: monospace; }
+</style>
+</head>
+<body>
+
+<div class="setup-mask show" id="setupMask">
+  <div class="setup-card">
+    <div class="setup-title">🔧 配置 Supabase</div>
+    <div class="setup-sub">用 GitHub 或 Google 账号登录 Supabase（无需实名认证），免费创建数据库</div>
+    <label class="setup-label">Project URL</label>
+    <input class="setup-input" id="urlInput" placeholder="https://xxxxx.supabase.co" />
+    <label class="setup-label">Anon Key（公开密钥，不是 service_role）</label>
+    <input class="setup-input" id="keyInput" placeholder="eyJhbGciOi..." />
+    <button class="setup-btn" onclick="saveSBConfig()">连接并开始使用</button>
+    <div class="setup-help">
+      <strong>开通步骤（3 分钟）：</strong>
+      <ol>
+        <li>打开 <a href="https://supabase.com" target="_blank">https://supabase.com</a>，右上「Start your project」用 GitHub 或 Google 登录</li>
+        <li>「New Project」→ 取个名字 → 选区域（建议 Northeast Asia - Tokyo）→ 设个数据库密码（记好）→ Create</li>
+        <li>等 1-2 分钟创建完成，进入项目</li>
+        <li>左侧「SQL Editor」→ 「New query」→ 粘贴下方 SQL → 「Run」执行，建表 + 配权限</li>
+        <li>左侧「Project Settings」→「API」→ 复制 <code>Project URL</code> 和 <code>anon public</code> 密钥</li>
+        <li>填入上方两个输入框 → 点连接</li>
+      </ol>
+      <strong>要执行的 SQL（全选复制粘贴）：</strong>
+      <div class="sql-block">-- 订单表
+create table if not exists orders (
+  id bigint generated always as identity primary key,
+  num text not null,
+  table_name text not null,
+  items jsonb not null,
+  total numeric not null,
+  status text not null default 'waiting',
+  created_at text,
+  ts bigint not null default extract(epoch from now())*1000
+);
+
+-- 设置表（存取餐号计数器、叫号状态）
+create table if not exists settings (
+  id bigint generated always as identity primary key,
+  key text unique not null,
+  value bigint default 0,
+  order_data jsonb
+);
+
+-- 初始化计数器
+insert into settings (key, value) values ('counter', 0)
+  on conflict (key) do nothing;
+insert into settings (key, order_data) values ('calling', null)
+  on conflict (key) do nothing;
+
+-- 开启所有访问（anon 读写）
+alter table orders enable row level security;
+alter table settings enable row level security;
+
+create policy "orders_all" on orders for all to anon using (true) with check (true);
+create policy "settings_all" on settings for all to anon using (true) with check (true);
+
+-- 开启实时订阅
+alter publication supabase_realtime add table orders;
+alter publication supabase_realtime add table settings;</div>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="header">
+    <div class="header-status" id="headerStatus"><span class="dot dot-loading"></span>连接中</div>
+    <div class="header-title">老学长炒饭</div>
+    <div class="header-right" onclick="switchTab('queue')">排队 <span class="header-badge" id="headerBadge">0</span></div>
+  </div>
+  <div class="pages">
+    <div class="page active" id="page-order">
+      <div class="hero">
+        <div class="hero-brand">🍳 老学长炒饭</div>
+        <div class="hero-sub">用心炒每一锅饭，感受学长的味道</div>
+        <div class="hero-notice">📢 今日特惠：番茄蛋炒饭买一赠一！</div>
+      </div>
+      <div class="cat-scroll" id="catScroll"></div>
+      <div id="menuList"></div>
+      <div style="height: 80px;"></div>
+      <div class="cart-bar" id="cartBar">
+        <div class="cart-icon-wrap" onclick="toggleDrawer()">
+          <div class="cart-icon">🛒</div>
+          <div class="cart-count" id="cartCount" style="display:none">0</div>
+        </div>
+        <div class="cart-info">
+          <div class="cart-total" id="cartTotal">¥0.00</div>
+          <div class="cart-hint" id="cartHint">还没有选菜</div>
+        </div>
+        <button class="checkout-btn" id="checkoutBtn" onclick="toggleDrawer()" disabled>去结算</button>
+      </div>
+    </div>
+    <div class="page" id="page-queue">
+      <div class="queue-page-inner">
+        <div class="calling-card">
+          <div class="calling-label">📣 当前叫号</div>
+          <div class="calling-blink no-order" id="callingNum">—</div>
+          <div class="calling-name" id="callingName"></div>
+        </div>
+        <div class="stats-row">
+          <div class="stat-box"><div class="stat-lbl">等待中</div><div class="stat-val" id="waitCount" style="color:var(--accent)">0</div></div>
+          <div class="stat-box"><div class="stat-lbl">今日完成</div><div class="stat-val" id="doneCount" style="color:#2E7D32">0</div></div>
+        </div>
+        <div class="section-card">
+          <div class="section-head">等候列表 <span id="liveHint" style="float:right;font-weight:400;color:#2E7D32">● 实时</span></div>
+          <div id="waitList"><div class="empty-state">暂无等待订单 🎉</div></div>
+        </div>
+        <div class="lookup-section">
+          <h3>查询我的订单</h3>
+          <div class="lookup-row">
+            <input class="lookup-input" id="lookupInput" placeholder="输入取餐号，如 A003" />
+            <button class="lookup-go" onclick="lookupOrder()">查询</button>
+          </div>
+          <div id="lookupResult"></div>
+        </div>
+        <div class="refresh-hint">数据云端实时同步，无需手动刷新</div>
+      </div>
+    </div>
+    <div class="page" id="page-mine">
+      <div class="admin-inner">
+        <div class="admin-title-row">
+          <div class="admin-title">后台管理</div>
+          <div class="admin-actions-top">
+            <button class="adm-top-btn adm-call-btn" onclick="callNext()">叫下一号</button>
+            <button class="adm-top-btn adm-sim-btn" onclick="addTestOrder()">模拟来单</button>
+            <button class="adm-top-btn adm-reset-btn" onclick="resetAll()">重置</button>
+          </div>
+        </div>
+        <div class="admin-stats-row">
+          <div class="ast"><div class="ast-lbl">总单数</div><div class="ast-val" id="st-total">0</div></div>
+          <div class="ast"><div class="ast-lbl">等待</div><div class="ast-val" id="st-wait" style="color:var(--accent)">0</div></div>
+          <div class="ast"><div class="ast-lbl">制作</div><div class="ast-val" id="st-prep" style="color:#0891B2">0</div></div>
+          <div class="ast"><div class="ast-lbl">完成</div><div class="ast-val" id="st-done" style="color:#2E7D32">0</div></div>
+        </div>
+        <div class="filter-scroll">
+          <span class="fpill active" onclick="setFilter('all',this)">全部</span>
+          <span class="fpill" onclick="setFilter('waiting',this)">等待中</span>
+          <span class="fpill" onclick="setFilter('preparing',this)">制作中</span>
+          <span class="fpill" onclick="setFilter('ready',this)">待取餐</span>
+          <span class="fpill" onclick="setFilter('done',this)">已完成</span>
+        </div>
+        <div id="adminOrders"></div>
+      </div>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab-item active" id="tab-order" onclick="switchTab('order')">
+      <div class="tab-icon">🍳</div>
+      <div class="tab-label">点餐</div>
+    </div>
+    <div class="tab-item" id="tab-queue" onclick="switchTab('queue')">
+      <div class="tab-icon">📋 <span class="tab-dot" id="tabDot" style="display:none">0</span></div>
+      <div class="tab-label">排队看板</div>
+    </div>
+    <div class="tab-item" id="tab-mine" onclick="switchTab('mine')">
+      <div class="tab-icon">⚙️</div>
+      <div class="tab-label">管理</div>
+    </div>
+  </div>
+</div>
+
+<div class="drawer-mask" id="drawerMask" onclick="toggleDrawer()"></div>
+<div class="drawer" id="cartDrawer">
+  <div class="drawer-handle"></div>
+  <div class="drawer-head">
+    <div class="drawer-head-title">已选菜品</div>
+    <div class="drawer-clear" onclick="clearCart()">清空</div>
+  </div>
+  <div class="drawer-items" id="drawerItems"></div>
+  <div class="drawer-footer">
+    <input class="table-input" id="tableInput" placeholder="桌号 / 姓名（如：8号桌 或 张同学）" />
+    <button class="drawer-submit" onclick="submitOrder()">提交订单</button>
+  </div>
+</div>
+
+<div class="drawer-mask" id="successMask" style="z-index:51"></div>
+<div class="success-page" id="successPage">
+  <div class="success-check">🎉</div>
+  <div class="success-title">下单成功！</div>
+  <div class="success-subtitle">请记住您的取餐号，叫号时请取餐</div>
+  <div class="ticket">
+    <div class="ticket-label">取 餐 号</div>
+    <div class="ticket-num" id="ticketNum">A000</div>
+    <div class="ticket-name" id="ticketName"></div>
+  </div>
+  <div class="success-btns">
+    <button class="suc-btn outline" onclick="closeSuccess()">继续点餐</button>
+    <button class="suc-btn solid" onclick="goToQueue()">查看排队</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ===== 老学长炒饭 - Supabase 版 ===== */
+
+const MENU = [
+  { id:1,  name:'蛋炒饭',         desc:'经典必点，粒粒分明',     price:12, cat:'招牌炒饭', icon:'🍳', rec:true },
+  { id:2,  name:'番茄蛋炒饭',     desc:'酸甜开胃，学长秘方',     price:14, cat:'招牌炒饭', icon:'🍅', hot:true },
+  { id:3,  name:'培根蛋炒饭',     desc:'烟熏培根，香气十足',     price:16, cat:'招牌炒饭', icon:'🥓', hot:true },
+  { id:4,  name:'虾仁蛋炒饭',     desc:'弹牙虾仁，鲜美可口',     price:20, cat:'招牌炒饭', icon:'🦐' },
+  { id:5,  name:'扬州炒饭',       desc:'多料丰盛，满足感十足',   price:18, cat:'招牌炒饭', icon:'🍱' },
+  { id:6,  name:'菠萝炒饭',       desc:'果香清甜，夏日首选',     price:18, cat:'招牌炒饭', icon:'🍍', isNew:true },
+  { id:7,  name:'鱼香肉丝饭',     desc:'川味经典，酸甜微辣',     price:16, cat:'盖浇饭', icon:'🍚' },
+  { id:8,  name:'红烧肉饭',       desc:'酱香浓郁，软糯入口',     price:20, cat:'盖浇饭', icon:'🍖', hot:true },
+  { id:9,  name:'宫保鸡丁饭',     desc:'花生脆爽，微辣适中',     price:18, cat:'盖浇饭', icon:'🍗' },
+  { id:10, name:'回锅肉饭',       desc:'肥而不腻，下饭神器',     price:18, cat:'盖浇饭', icon:'🥩' },
+  { id:11, name:'凉拌黄瓜',       desc:'清爽解腻，蒜香脆嫩',     price:6,  cat:'小菜', icon:'🥒' },
+  { id:12, name:'皮蛋豆腐',       desc:'嫩滑细腻，酱香浓郁',     price:8,  cat:'小菜', icon:'🫙' },
+  { id:13, name:'酸辣土豆丝',     desc:'酸辣爽脆，拌饭绝配',     price:8,  cat:'小菜', icon:'🥔' },
+  { id:14, name:'紫菜蛋花汤',     desc:'清淡鲜美，营养丰富',     price:4,  cat:'汤饮', icon:'🥣' },
+  { id:15, name:'酸辣汤',         desc:'酸辣开胃，暖胃醒神',     price:6,  cat:'汤饮', icon:'🍲' },
+  { id:16, name:'冰红茶',         desc:'清凉解渴，现调现售',     price:5,  cat:'汤饮', icon:'🧃', isNew:true },
+  { id:17, name:'奶茶（大杯）',   desc:'香浓奶味，满足感十足',   price:12, cat:'汤饮', icon:'🧋' },
+];
+const CATS = ['全部', ...new Set(MENU.map(d => d.cat))];
+
+let currentCat = '全部';
+let cart = {};
+let orders = [];
+let orderCounter = 0;
+let currentCallingOrder = null;
+let adminFilter = 'all';
+let drawerOpen = false;
+
+let supa = null;
+let sbReady = false;
+let pollingTimer = null;
+
+/* ===== 1. 初始化 Supabase ===== */
+function getSBConfig() {
+  return {
+    url: localStorage.getItem('sb_url') || '',
+    key: localStorage.getItem('sb_key') || ''
+  };
+}
+function saveSBConfig() {
+  const url = document.getElementById('urlInput').value.trim();
+  const key = document.getElementById('keyInput').value.trim();
+  if (!url || !key) { alert('请填完整'); return; }
+  localStorage.setItem('sb_url', url);
+  localStorage.setItem('sb_key', key);
+  document.getElementById('setupMask').classList.remove('show');
+  initSB();
+}
+
+async function initSB() {
+  const cfg = getSBConfig();
+  if (!cfg.url || !cfg.key) {
+    document.getElementById('setupMask').classList.add('show');
+    return;
+  }
+  try {
+    setStatus('loading', '连接中');
+    supa = supabase.createClient(cfg.url, cfg.key, {
+      realtime: { params: { eventsPerSecond: 5 } }
+    });
+    // 测试连接
+    const { error } = await supa.from('orders').select('id').limit(1);
+    if (error) throw error;
+    await loadCounter();
+    await refreshOrders();
+    await loadCalling();
+    startRealtime();
+    sbReady = true;
+    setStatus('ok', '已连接');
+    renderAll();
+  } catch (e) {
+    console.error(e);
+    setStatus('err', '连接失败');
+    showToast('连接失败：' + (e.message || '检查 URL/Key 和是否执行了 SQL'));
+  }
+}
+
+function setStatus(type, text) {
+  const dotClass = type === 'ok' ? 'dot-ok' : type === 'err' ? 'dot-err' : 'dot-loading';
+  document.getElementById('headerStatus').innerHTML = `<span class="dot ${dotClass}"></span>${text}`;
+}
+
+/* ===== 2. 计数器 ===== */
+async function loadCounter() {
+  const { data, error } = await supa.from('settings').select('value').eq('key', 'counter').single();
+  if (error) { console.warn('loadCounter', error); orderCounter = 0; return; }
+  orderCounter = (data && typeof data.value === 'number') ? data.value : 0;
+}
+
+async function genNum() {
+  orderCounter++;
+  try {
+    await supa.from('settings').update({ value: orderCounter }).eq('key', 'counter');
+  } catch (e) { console.warn(e); }
+  return 'A' + String(orderCounter).padStart(3, '0');
+}
+
+/* ===== 3. 叫号状态 ===== */
+async function loadCalling() {
+  const { data } = await supa.from('settings').select('order_data').eq('key', 'calling').single();
+  currentCallingOrder = (data && data.order_data) || null;
+}
+
+async function setCallingOrder(order) {
+  currentCallingOrder = order;
+  try {
+    await supa.from('settings').update({ order_data: order }).eq('key', 'calling');
+  } catch (e) { console.error(e); }
+}
+
+/* ===== 4. 拉取订单 ===== */
+async function refreshOrders() {
+  try {
+    const { data, error } = await supa.from('orders').select('*').order('ts', { ascending: false }).limit(200);
+    if (error) throw error;
+    orders = (data || []).map(o => ({
+      id: o.id,
+      num: o.num,
+      table: o.table_name,
+      items: o.items || [],
+      total: o.total || 0,
+      status: o.status,
+      createdAt: o.created_at,
+      ts: o.ts || 0
+    }));
+  } catch (e) {
+    console.error('refreshOrders', e);
+  }
+}
+
+/* ===== 5. 实时订阅 ===== */
+function startRealtime() {
+  if (pollingTimer) { clearInterval(pollingTimer); pollingTimer = null; }
+  try {
+    supa.channel('orders-channel')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+        refreshOrders().then(renderAll);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, () => {
+        loadCalling().then(renderQueuePage);
+      })
+      .subscribe((status) => {
+        if (status !== 'SUBSCRIBED') {
+          console.warn('realtime 不可用，降级轮询:', status);
+          startPolling();
+        }
+      });
+  } catch (e) {
+    console.warn('realtime 失败，降级轮询', e);
+    startPolling();
+  }
+}
+
+function startPolling() {
+  if (pollingTimer) return;
+  pollingTimer = setInterval(async () => {
+    await refreshOrders();
+    await loadCalling();
+    renderAll();
+  }, 4000);
+}
+
+/* ===== 6. 订单操作 ===== */
+async function submitOrder() {
+  if (!sbReady) { showToast('数据库未连接'); return; }
+  const table = document.getElementById('tableInput').value.trim();
+  if (!table) { showToast('请填写桌号或姓名'); return; }
+  const items = Object.entries(cart).map(([id, qty]) => {
+    const d = MENU.find(x => x.id === parseInt(id));
+    return { id: parseInt(id), name: d.name, price: d.price, qty };
+  });
+  if (!items.length) { showToast('购物车是空的'); return; }
+  const total = items.reduce((a, b) => a + b.price * b.qty, 0);
+  const num = await genNum();
+  const { error } = await supa.from('orders').insert({
+    num, table_name: table, items, total, status: 'waiting',
+    created_at: new Date().toLocaleTimeString('zh-CN', { hour:'2-digit', minute:'2-digit' }),
+    ts: Date.now()
+  });
+  if (error) { showToast('下单失败：' + (error.message||'')); return; }
+
+  drawerOpen = false;
+  document.getElementById('drawerMask').classList.remove('show');
+  document.getElementById('ticketNum').textContent = num;
+  document.getElementById('ticketName').textContent = table;
+  document.getElementById('successMask').classList.add('show');
+  document.getElementById('successPage').classList.add('show');
+  cart = {};
+  document.getElementById('tableInput').value = '';
+  renderMenu(); renderCartBar();
+}
+
+async function upd(id, status) {
+  if (!sbReady) return;
+  try {
+    const { error } = await supa.from('orders').update({ status }).eq('id', id);
+    if (error) throw error;
+    if (status === 'ready') {
+      const o = orders.find(x => x.id === id);
+      if (o) {
+        await setCallingOrder({ num: o.num, table: o.table });
+        showToast(`叫号 ${o.num}，${o.table} 请取餐！`);
+      }
+    }
+  } catch (e) { showToast('更新失败：' + (e.message||'')); }
+}
+
+async function callNext() {
+  if (!sbReady) return;
+  const next = orders.find(o => o.status === 'waiting');
+  if (!next) { showToast('没有等待中的订单'); return; }
+  try {
+    const { error } = await supa.from('orders').update({ status: 'preparing' }).eq('id', next.id);
+    if (error) throw error;
+    showToast(`${next.num} 已通知开始制作`);
+  } catch (e) { showToast('操作失败'); }
+}
+
+async function addTestOrder() {
+  if (!sbReady) { showToast('数据库未连接'); return; }
+  const tbls = ['3号桌','5号桌','张同学','8号桌','李同学','2号桌'];
+  const tbl = tbls[Math.floor(Math.random() * tbls.length)];
+  const cnt = Math.floor(Math.random() * 3) + 1;
+  const used = new Set();
+  const items = [];
+  for (let i = 0; i < cnt; i++) {
+    let d; do { d = MENU[Math.floor(Math.random() * MENU.length)]; } while(used.has(d.id));
+    used.add(d.id);
+    items.push({ id: d.id, name: d.name, price: d.price, qty: Math.floor(Math.random() * 2) + 1 });
+  }
+  const total = items.reduce((a, b) => a + b.price * b.qty, 0);
+  const num = await genNum();
+  const { error } = await supa.from('orders').insert({
+    num, table_name: tbl, items, total, status: 'waiting',
+    created_at: new Date().toLocaleTimeString('zh-CN', { hour:'2-digit', minute:'2-digit' }),
+    ts: Date.now()
+  });
+  if (error) { showToast('失败：' + (error.message||'')); return; }
+  showToast(`模拟来单：${num} ${tbl}`);
+}
+
+async function resetAll() {
+  if (!confirm('确定要清空所有订单数据吗？（云端所有订单会被删除）')) return;
+  if (!sbReady) return;
+  try {
+    await supa.from('orders').delete().neq('id', 0);
+    await supa.from('settings').update({ value: 0 }).eq('key', 'counter');
+    orderCounter = 0;
+    await supa.from('settings').update({ order_data: null }).eq('key', 'calling');
+    currentCallingOrder = null;
+    cart = {};
+    renderMenu(); renderCartBar();
+    showToast('数据已重置');
+  } catch (e) { showToast('重置失败：' + (e.message||'')); }
+}
+
+/* ===== 7. UI 渲染 ===== */
+function renderAll() { renderQueuePage(); renderAdminPage(); updateBadge(); }
+function renderCats() {
+  document.getElementById('catScroll').innerHTML = CATS.map(c =>
+    `<span class="cat-item${c === currentCat ? ' active' : ''}" onclick="setCat('${c}')">${c}</span>`
+  ).join('');
+}
+function setCat(c) { currentCat = c; renderCats(); renderMenu(); }
+function renderMenu() {
+  const groups = {};
+  const items = currentCat === '全部' ? MENU : MENU.filter(d => d.cat === currentCat);
+  items.forEach(d => { if (!groups[d.cat]) groups[d.cat] = []; groups[d.cat].push(d); });
+  let html = '';
+  Object.entries(groups).forEach(([cat, list]) => {
+    if (currentCat === '全部') html += `<div class="section-title">${cat}</div>`;
+    list.forEach(d => {
+      const qty = cart[d.id] || 0;
+      const tags = (d.rec ? '<span class="tag tag-rec">推荐</span>' : '') +
+                   (d.hot ? '<span class="tag tag-hot">热门</span>' : '') +
+                   (d.isNew ? '<span class="tag tag-new">新品</span>' : '');
+      const ctrl = qty > 0
+        ? `<div class="qty-ctrl"><button class="qbtn minus" onclick="cq(${d.id},-1,event)">−</button><span class="qnum">${qty}</span><button class="qbtn plus" onclick="cq(${d.id},1,event)">+</button></div>`
+        : `<button class="qbtn plus" onclick="cq(${d.id},1,event)">+</button>`;
+      html += `<div class="dish-card">
+        <div class="dish-emoji">${d.icon}</div>
+        <div class="dish-body">
+          <div>
+            <div class="dish-name-row"><span class="dish-name">${d.name}</span>${tags}</div>
+            <div class="dish-desc">${d.desc}</div>
+          </div>
+          <div class="dish-bottom">
+            <div class="dish-price"><span>¥</span>${d.price}</div>
+            ${ctrl}
+          </div>
+        </div>
+      </div>`;
+    });
+  });
+  document.getElementById('menuList').innerHTML = html;
+}
+function cq(id, delta, e) {
+  if (e) e.stopPropagation();
+  cart[id] = Math.max(0, (cart[id] || 0) + delta);
+  if (cart[id] === 0) delete cart[id];
+  renderMenu(); renderCartBar();
+  if (drawerOpen) renderDrawer();
+}
+function renderCartBar() {
+  const cnt = Object.values(cart).reduce((a, b) => a + b, 0);
+  const total = Object.entries(cart).reduce((a, [id, q]) => {
+    const d = MENU.find(x => x.id === parseInt(id));
+    return a + (d ? d.price * q : 0);
+  }, 0);
+  const cc = document.getElementById('cartCount');
+  const btn = document.getElementById('checkoutBtn');
+  if (cnt > 0) {
+    cc.style.display = 'block'; cc.textContent = cnt;
+    document.getElementById('cartTotal').textContent = '¥' + total.toFixed(2);
+    document.getElementById('cartHint').textContent = `已选 ${cnt} 件商品`;
+    btn.disabled = false;
+  } else {
+    cc.style.display = 'none';
+    document.getElementById('cartTotal').textContent = '¥0.00';
+    document.getElementById('cartHint').textContent = '还没有选菜';
+    btn.disabled = true;
+  }
+  updateBadge();
+}
+function clearCart() { cart = {}; renderMenu(); renderCartBar(); renderDrawer(); }
+function toggleDrawer() {
+  drawerOpen = !drawerOpen;
+  document.getElementById('drawerMask').classList.toggle('show', drawerOpen);
+  if (drawerOpen) renderDrawer();
+}
+function renderDrawer() {
+  const items = Object.entries(cart);
+  if (items.length === 0) {
+    document.getElementById('drawerItems').innerHTML = '<div class="empty-state">购物车是空的</div>';
+    return;
+  }
+  document.getElementById('drawerItems').innerHTML = items.map(([id, q]) => {
+    const d = MENU.find(x => x.id === parseInt(id));
+    if (!d) return '';
+    return `<div class="drawer-item">
+      <div class="drawer-item-name">${d.icon} ${d.name}</div>
+      <div class="drawer-item-price">¥${(d.price * q).toFixed(2)}</div>
+      <div class="qty-ctrl">
+        <button class="qbtn minus" onclick="cq(${id},-1,event)">−</button>
+        <span class="qnum">${q}</span>
+        <button class="qbtn plus" onclick="cq(${id},1,event)">+</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function closeSuccess() {
+  document.getElementById('successMask').classList.remove('show');
+  document.getElementById('successPage').classList.remove('show');
+}
+function goToQueue() { closeSuccess(); switchTab('queue'); }
+function updateBadge() {
+  const n = orders.filter(o => o.status !== 'done').length;
+  const dot = document.getElementById('tabDot');
+  const hb = document.getElementById('headerBadge');
+  dot.style.display = n > 0 ? 'block' : 'none';
+  dot.textContent = n;
+  hb.textContent = n;
+}
+function renderQueuePage() {
+  const waiting = orders.filter(o => o.status !== 'done');
+  const done = orders.filter(o => o.status === 'done');
+  document.getElementById('waitCount').textContent = waiting.length;
+  document.getElementById('doneCount').textContent = done.length;
+  updateBadge();
+  const cn = document.getElementById('callingNum');
+  if (currentCallingOrder) {
+    cn.textContent = currentCallingOrder.num;
+    cn.classList.remove('no-order');
+    document.getElementById('callingName').textContent = '请 ' + currentCallingOrder.table + ' 取餐';
+  } else {
+    cn.textContent = '—';
+    cn.classList.add('no-order');
+    document.getElementById('callingName').textContent = '';
+  }
+  const sp = { waiting:'s-waiting', preparing:'s-preparing', ready:'s-ready', done:'s-done' };
+  const sl = { waiting:'等待中', preparing:'制作中', ready:'待取餐', done:'已完成' };
+  const list = orders.filter(o => o.status !== 'done').sort((a, b) => (a.ts||0) - (b.ts||0));
+  document.getElementById('waitList').innerHTML = list.length ? list.map(o => `
+    <div class="order-item">
+      <div class="order-num-badge">${o.num}</div>
+      <div class="order-detail">
+        <div class="order-table">${o.table}</div>
+        <div class="order-dishes">${o.items.map(x => x.name + '×' + x.qty).join(' · ')}</div>
+      </div>
+      <span class="status-pill ${sp[o.status]}">${sl[o.status]}</span>
+    </div>`).join('') : '<div class="empty-state">暂无等待订单 🎉</div>';
+}
+function lookupOrder() {
+  const q = document.getElementById('lookupInput').value.trim().toUpperCase();
+  if (!q) { showToast('请输入取餐号'); return; }
+  const o = orders.find(x => x.num === q);
+  const res = document.getElementById('lookupResult');
+  if (!o) { res.innerHTML = '<div style="margin-top:8px;color:var(--danger);font-size:13px">未找到该订单，请检查号码</div>'; return; }
+  const sp = { waiting:'s-waiting', preparing:'s-preparing', ready:'s-ready', done:'s-done' };
+  const sl = { waiting:'等待中，请稍候', preparing:'制作中...', ready:'✅ 可以取餐了！', done:'已完成' };
+  const ahead = orders.filter(x => x.status === 'waiting' && (x.ts||0) < (o.ts||0)).length;
+  res.innerHTML = `<div class="result-card">
+    <div class="result-num">${o.num} <span class="status-pill ${sp[o.status]}" style="font-size:13px">${sl[o.status]}</span></div>
+    <div class="result-info">
+      桌号：${o.table}<br>
+      菜品：${o.items.map(x => x.name + '×' + x.qty).join('、')}<br>
+      金额：¥${o.total}
+      ${o.status === 'waiting' ? `<br><strong>前面还有 ${ahead} 桌</strong>` : ''}
+    </div>
+  </div>`;
+}
+function renderAdminPage() {
+  document.getElementById('st-total').textContent = orders.length;
+  document.getElementById('st-wait').textContent = orders.filter(o => o.status === 'waiting').length;
+  document.getElementById('st-prep').textContent = orders.filter(o => o.status === 'preparing').length;
+  document.getElementById('st-done').textContent = orders.filter(o => o.status === 'done').length;
+  let list = adminFilter === 'all' ? [...orders] : orders.filter(o => o.status === adminFilter);
+  list = list.sort((a, b) => (b.ts||0) - (a.ts||0));
+  const sp = { waiting:'s-waiting', preparing:'s-preparing', ready:'s-ready', done:'s-done' };
+  const sl = { waiting:'等待中', preparing:'制作中', ready:'待取餐', done:'已完成' };
+  document.getElementById('adminOrders').innerHTML = list.length ? list.map(o => {
+    let acts = '';
+    if (o.status === 'waiting')   acts += `<button class="adm-btn adm-btn-prepare" onclick="upd(${o.id},'preparing')">开始制作</button>`;
+    if (o.status === 'preparing') acts += `<button class="adm-btn adm-btn-ready"   onclick="upd(${o.id},'ready')">完成制作</button>`;
+    if (o.status === 'ready')     acts += `<button class="adm-btn adm-btn-done"    onclick="upd(${o.id},'done')">已取餐</button>`;
+    return `<div class="adm-card">
+      <div class="adm-card-head">
+        <div class="adm-order-num">${o.num}</div>
+        <div class="adm-table">${o.table}</div>
+        <span class="status-pill ${sp[o.status]}">${sl[o.status]}</span>
+        <div class="adm-time">${o.createdAt}</div>
+      </div>
+      <div class="adm-card-body">
+        <div class="adm-dishes">${o.items.map(x => x.name + ' × ' + x.qty).join('　')}</div>
+        <div class="adm-total">¥${o.total}</div>
+      </div>
+      ${acts ? `<div class="adm-actions">${acts}</div>` : ''}
+    </div>`;
+  }).join('') : '<div class="empty-state">暂无订单</div>';
+}
+function setFilter(f, btn) {
+  adminFilter = f;
+  document.querySelectorAll('.fpill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAdminPage();
+}
+function switchTab(t) {
+  ['order','queue','mine'].forEach(id => {
+    document.getElementById('page-' + id).classList.toggle('active', id === t);
+    document.getElementById('tab-' + id).classList.toggle('active', id === t);
+  });
+  if (t === 'queue') renderQueuePage();
+  if (t === 'mine') renderAdminPage();
+}
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* ===== 初始化 ===== */
+renderCats(); renderMenu(); renderCartBar(); renderQueuePage(); renderAdminPage();
+initSB();
+</script>
+</body>
+</html>
